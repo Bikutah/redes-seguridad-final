@@ -140,23 +140,81 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-### 4. Levantar el servidor
+### 4. Generar el certificado self-signed (solo para el modo seguro / HTTPS)
+
+El modo seguro corre sobre HTTPS, así que necesita un certificado. Los
+certificados **no se versionan** (están excluidos en `.gitignore`), por lo que
+hay que generarlos localmente. Desde la carpeta `backend/`:
+
+```bash
+mkdir certs
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout certs/key.pem -out certs/cert.pem \
+  -days 365 -subj "/CN=localhost"
+```
+
+**Notas para Windows (PowerShell):**
+- Si `openssl` no está en el PATH, usar el que viene con Git:
+  `& "C:\Program Files\Git\usr\bin\openssl.exe" ...`
+- En Windows, el `-subj` requiere doble barra para que la ruta no se
+  reinterprete: usar `"//CN=localhost"` en lugar de `"/CN=localhost"`.
+- Alternativa: omitir `-subj` y responder las preguntas interactivas dejando
+  todo en blanco (Enter) excepto **Common Name (CN)**, donde se escribe
+  `localhost`.
+
+Esto genera `certs/cert.pem` y `certs/key.pem`, válidos por un año, para
+`localhost`. El navegador advertirá que el certificado no es de confianza (es
+esperado en un self-signed): aceptar y continuar.
+
+### 5. Levantar el servidor
 
 **Modo inseguro (HTTP):**
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 **Modo seguro (HTTPS con certificado self-signed):**
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8443 \
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8443 \
   --ssl-keyfile certs/key.pem --ssl-certfile certs/cert.pem
 ```
 
-### 5. Probar la API
+### 6. Probar la API
 Abrir en el navegador la documentación interactiva:
 - HTTP: `http://localhost:8000/docs`
 - HTTPS: `https://localhost:8443/docs`
+
+> 💡 **Atajo:** los scripts `iniciar-backend.sh` (Mac/Linux) e
+> `iniciar-backend.ps1` (Windows) de la raíz del proyecto muestran un menú
+> para elegir el modo (1 = inseguro / 2 = seguro) y levantan uvicorn con los
+> flags correctos. El modo seguro verifica antes que existan los certificados
+> en `backend/certs/`.
+
+### 7. Modo seguro vs. inseguro: son **dos capas distintas**
+
+Es tentador pensar que "seguro vs inseguro" es solo el puerto o el certificado,
+pero en realidad hay **dos ejes independientes** que conviene no mezclar:
+
+| Capa | Qué la define | Inseguro | Seguro |
+| --- | --- | --- | --- |
+| **Transporte** (M5) | El **puerto / certificado** con que se levanta uvicorn | HTTP `:8000`, sin certificado (credenciales en texto plano) | HTTPS `:8443` con `cert.pem` + `key.pem` (tráfico cifrado por TLS) |
+| **Autenticación** (M3, M10) | El **router** que se llama | `/inseguro/*`: firma NO verificada, token sin expiración, clave trivial `"123"` | `/seguro/*`: firma verificada, token con `exp`, clave larga y aleatoria |
+
+**El certificado es lo que habilita el HTTPS:** sin `cert.pem` + `key.pem`,
+uvicorn no puede cifrar y por eso el modo seguro los exige. Esa es la diferencia
+de la **capa de transporte** (M5).
+
+⚠️ **Importante:** el puerto **no** limita qué endpoints existen. Se levanta la
+*misma* app (`app.main:app`) en ambos puertos, así que **tanto `/inseguro/*`
+como `/seguro/*` están disponibles en `:8000` y en `:8443`**. El script solo
+elige el transporte; qué router usás lo decidís vos al pegarle a la API.
+
+- La demo **insegura completa** = HTTP `:8000` + endpoints `/inseguro/*`.
+- La demo **segura completa** = HTTPS `:8443` + endpoints `/seguro/*`.
+
+Combinaciones cruzadas (ej: `/seguro/login` sobre HTTP `:8000`) funcionan, pero
+mezclan las capas: tendrías un token bien firmado viajando sin cifrar, así que
+perdés la protección de M5 aunque el token sea seguro.
 
 ---
 
