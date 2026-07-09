@@ -5,13 +5,22 @@ devolver la respuesta. La lógica de tokens vive en ``services.jwt_inseguro`` y
 los usuarios en ``core.database``.
 """
 
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.database import get_user
 from app.schemas.auth import LoginRequest, PerfilResponse, TokenResponse
 from app.services.jwt_inseguro import crear_token_inseguro, validar_token_inseguro
 
 router = APIRouter(prefix="/inseguro", tags=["Modo Inseguro"])
+
+# Esquema de seguridad Bearer. Al declararlo como dependencia, FastAPI muestra
+# el botón "Authorize" en /docs con un campo para pegar el token, y lo agrega
+# como header "Authorization: Bearer <token>" en cada petición.
+# auto_error=False: si falta el header o el formato es inválido, FastAPI NO
+# lanza el error automático y nos devuelve None, para conservar nuestro propio
+# manejo de errores y los comentarios didácticos de cada caso.
+esquema_bearer = HTTPBearer(auto_error=False)
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -38,8 +47,10 @@ def login(credenciales: LoginRequest) -> TokenResponse:
 
 
 @router.get("/perfil", response_model=PerfilResponse)
-def perfil(authorization: str | None = Header(default=None)) -> PerfilResponse:
-    """Devuelve el perfil del usuario asociado al token del header Authorization.
+def perfil(
+    credenciales: HTTPAuthorizationCredentials | None = Depends(esquema_bearer),
+) -> PerfilResponse:
+    """Devuelve el perfil del usuario asociado al token Bearer.
 
     Se espera el formato estándar: ``Authorization: Bearer <token>``.
 
@@ -49,22 +60,16 @@ def perfil(authorization: str | None = Header(default=None)) -> PerfilResponse:
     campo ``sub`` sea un usuario existente para obtener su perfil sin conocer la
     contraseña.
     """
-    # Caso 1: no se envió el header Authorization.
-    if authorization is None:
+    # Caso 1 y 2: falta el header Authorization o no tiene el formato
+    # "Bearer <token>". Con auto_error=False, ambos casos llegan como None.
+    if credenciales is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Falta el header Authorization",
+            detail="Falta el token Bearer o el formato de Authorization es inválido",
         )
 
-    # Caso 2: el header no tiene el formato "Bearer <token>".
-    partes = authorization.split()
-    if len(partes) != 2 or partes[0].lower() != "bearer":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Formato de Authorization inválido. Se espera 'Bearer <token>'",
-        )
-
-    token = partes[1]
+    # HTTPBearer ya separó el esquema del token: aquí queda solo el token.
+    token = credenciales.credentials
     username = validar_token_inseguro(token)
 
     # Caso 3: el token no se pudo decodificar (ni siquiera es un JWT válido).
