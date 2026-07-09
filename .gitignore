@@ -1,6 +1,17 @@
-﻿venv/
+venv/
 __pycache__/
 *.pyc
 .DS_Store
 *.pem
 *.key
+
+# Android & KMP
+.gradle/
+build/
+local.properties
+.kotlin/
+*.iml
+
+# IDEs
+.idea/
+.vscode/
