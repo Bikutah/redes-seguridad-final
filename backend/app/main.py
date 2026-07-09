@@ -8,17 +8,16 @@ separación por capas.
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.routers import inseguro
+from app.routers import inseguro, seguro
 
 app = FastAPI(title=settings.nombre_app, version=settings.version_app)
 
 # Router con los endpoints inseguros (login y perfil).
 app.include_router(inseguro.router)
 
-# En el próximo hito se montará aquí el router del MODO SEGURO, sin tocar el
-# router inseguro. Ejemplo previsto:
-# from app.routers import seguro
-# app.include_router(seguro.router)
+# Router con los endpoints seguros (login y perfil), montado junto al inseguro
+# para poder comparar ambos modos en la misma app.
+app.include_router(seguro.router)
 
 
 @app.get("/")
