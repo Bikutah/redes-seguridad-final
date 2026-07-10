@@ -1,6 +1,7 @@
 package ar.bikuta.di
 
 import ar.bikuta.data.remote.api.AuthApiService
+import ar.bikuta.data.remote.api.createSecureHttpClient
 import ar.bikuta.data.repository.AuthRepositoryImpl
 import ar.bikuta.domain.repository.AuthRepository
 import ar.bikuta.domain.usecase.IniciarSesionUseCase
@@ -13,11 +14,12 @@ import kotlinx.serialization.json.Json
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val networkModule = module {
-    single {
+    single(named("inseguro")) {
         HttpClient {
             install(ContentNegotiation) {
                 json(Json {
@@ -28,7 +30,17 @@ val networkModule = module {
             }
         }
     }
-    singleOf(::AuthApiService)
+    
+    single(named("seguro")) {
+        createSecureHttpClient()
+    }
+    
+    single {
+        AuthApiService(
+            insecureClient = get(named("inseguro")),
+            secureClient = get(named("seguro"))
+        )
+    }
 }
 
 val dataModule = module {

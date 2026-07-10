@@ -18,10 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import ar.bikuta.domain.model.ModoConexion
 import ar.bikuta.presentation.ui.components.AppBoton
 import ar.bikuta.presentation.ui.components.AppCampoTexto
+import ar.bikuta.presentation.ui.components.AppSelectorModo
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -29,6 +32,7 @@ fun LoginScreen(
     viewModel: LoginViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val modoActivo by viewModel.modoActivo.collectAsState()
     
     var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
@@ -42,12 +46,23 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val titulo = if (modoActivo == ModoConexion.SEGURO) {
+                "Iniciar Sesión (Seguro)"
+            } else {
+                "Iniciar Sesión (Inseguro)"
+            }
+
             Text(
-                text = "Iniciar Sesión (Inseguro)",
+                text = titulo,
                 style = MaterialTheme.typography.headlineMedium
             )
             
-            Spacer(modifier = Modifier.height(32.dp))
+            AppSelectorModo(
+                modoActual = modoActivo,
+                onModoCambiado = { viewModel.cambiarModo(it) }
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
             
             AppCampoTexto(
                 valor = usuario,
@@ -89,6 +104,18 @@ fun LoginScreen(
                     val state = uiState as LoginUiState.Success
                     val token = state.sesion.accessToken
                     val perfil = state.perfil
+                    val modo = state.modoUsado
+
+                    val colorModo = if (modo == ModoConexion.SEGURO) Color(0xFF388E3C) else Color(0xFFD32F2F)
+                    val textoModo = if (modo == ModoConexion.SEGURO) "SEGURO (HTTPS)" else "INSEGURO (HTTP)"
+
+                    Text(
+                        text = "Conectado en modo $textoModo",
+                        color = colorModo,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
                     
                     Text(
                         text = "Éxito! Token:\n${token.take(20)}...",
