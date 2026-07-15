@@ -35,11 +35,11 @@ import ar.bikuta.presentation.ui.components.AppTextField
 import ar.bikuta.presentation.ui.components.AppToggle
 import ar.bikuta.presentation.ui.components.AppTopBar
 import ar.bikuta.presentation.ui.theme.LocalAppColors
-import org.koin.compose.viewmodel.koinViewModel
+import ar.bikuta.di.ViewModelProvider
 
 @Composable
 fun LoginScreen(
-    viewModel: LoginViewModel = koinViewModel()
+    viewModel: LoginViewModel = remember { ViewModelProvider.getLoginViewModel() }
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val modoActivo by viewModel.modoActivo.collectAsState()
@@ -98,6 +98,21 @@ fun LoginScreen(
                 AppBadge(
                     texto = "Obtenido en modo ${if (esModoSeguroUsado) "seguro" else "inseguro"}",
                     esSeguro = esModoSeguroUsado
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                // M9: Indicador visual de almacenamiento
+                val m9Mensaje = if (esModoSeguroUsado) {
+                    "Mitigación M9: Token guardado cifrado (Keystore)"
+                } else {
+                    "Vulnerabilidad M9: Token guardado en texto plano"
+                }
+                
+                Text(
+                    text = m9Mensaje,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (esModoSeguroUsado) colors.secure else colors.insecure
                 )
                 
                 Spacer(modifier = Modifier.height(24.dp))

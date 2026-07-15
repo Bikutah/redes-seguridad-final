@@ -29,9 +29,13 @@ class AuthApiService(
         ModoConexion.SEGURO -> secureClient
     }
 
-    private fun getBaseUrl(modo: ModoConexion): String = when (modo) {
-        ModoConexion.INSEGURO -> BASE_URL_INSEGURA
-        ModoConexion.SEGURO -> BASE_URL_SEGURA
+    private fun getBaseUrl(modo: ModoConexion): String {
+        val isIos = ar.bikuta.getPlatform().name.contains("iOS", ignoreCase = true)
+        val ip = if (isIos) "127.0.0.1" else "10.0.2.2"
+        return when (modo) {
+            ModoConexion.INSEGURO -> "http://$ip:8000"
+            ModoConexion.SEGURO -> "https://$ip:8443"
+        }
     }
 
     suspend fun login(request: LoginRequestDto, modo: ModoConexion): TokenResponseDto {

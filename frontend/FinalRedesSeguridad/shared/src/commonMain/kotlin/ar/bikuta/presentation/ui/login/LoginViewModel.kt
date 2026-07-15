@@ -10,9 +10,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+import ar.bikuta.domain.repository.AlmacenamientoTokenRepository
+
 class LoginViewModel(
     private val iniciarSesionUseCase: IniciarSesionUseCase,
-    private val obtenerPerfilUseCase: ObtenerPerfilUseCase
+    private val obtenerPerfilUseCase: ObtenerPerfilUseCase,
+    private val insecureStorage: AlmacenamientoTokenRepository,
+    private val secureStorage: AlmacenamientoTokenRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<LoginUiState>(LoginUiState.Idle)
@@ -23,6 +27,13 @@ class LoginViewModel(
 
     fun cambiarModo(nuevoModo: ModoConexion) {
         _modoActivo.value = nuevoModo
+        
+        // Limpiamos los tokens guardados previamente (opcional para la demo, pero recomendado)
+        viewModelScope.launch {
+            insecureStorage.borrarToken()
+            secureStorage.borrarToken()
+        }
+
         // Opcional: resetear estado de login al cambiar de modo
         if (_uiState.value !is LoginUiState.Loading) {
             _uiState.value = LoginUiState.Idle
@@ -46,6 +57,11 @@ class LoginViewModel(
                     val resultadoPerfil = obtenerPerfilUseCase(sesion.accessToken, modoActual)
                     resultadoPerfil.fold(
                         onSuccess = { perfil ->
+                            // M9: Guardar token de manera Insegura o Segura
+                            val storage = if (modoActual == ModoConexion.SEGURO) secureStorage else insecureStorage
+                            viewModelScope.launch {
+                                storage.guardarToken(sesion.accessToken)
+                            }
                             _uiState.value = LoginUiState.Success(sesion, perfil, modoActual)
                         },
                         onFailure = { errorPerfil ->
