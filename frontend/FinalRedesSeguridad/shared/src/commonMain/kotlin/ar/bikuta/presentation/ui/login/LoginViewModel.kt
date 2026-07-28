@@ -75,4 +75,41 @@ class LoginViewModel(
             )
         }
     }
+    fun refrescarPerfil() {
+        val modoActual = _modoActivo.value
+        val state = _uiState.value
+
+        if (state is LoginUiState.Success) {
+            _uiState.value = LoginUiState.Loading
+            viewModelScope.launch {
+                val storage = if (modoActual == ModoConexion.SEGURO) secureStorage else insecureStorage
+                
+                // Demo M9 y M3: Leer el token ACTUAL desde el almacenamiento (SharedPreferences en modo inseguro).
+                // Al presionar el botón de refrescar, NO usamos el token en memoria. Lo sacamos del disco.
+                // En modo inseguro, el token está guardado en texto plano (M9 - Insecure Data Storage).
+                // Si fue editado maliciosamente en el archivo XML, 'storage.obtenerToken()' devolverá el token falsificado.
+                val token = storage.obtenerToken()
+
+                if (token.isNullOrBlank()) {
+                    _uiState.value = LoginUiState.Error("No se encontró un token válido en el almacenamiento local.")
+                    return@launch
+                }
+
+                // Demo M3: Al enviar este token al backend inseguro, el mismo no valida la firma criptográfica (M3 - Insecure Authentication/Authorization).
+                // Por lo tanto, si el token fue manipulado (ej. se cambió de 'victor' a 'admin'), el backend lo da por válido
+                // y devuelve el perfil del administrador.
+                // En modo seguro, el token está cifrado localmente y el backend valida la firma, bloqueando la falsificación.
+                val resultadoPerfil = obtenerPerfilUseCase(token, modoActual)
+                resultadoPerfil.fold(
+                    onSuccess = { perfil ->
+                        val nuevaSesion = state.sesion.copy(accessToken = token)
+                        _uiState.value = LoginUiState.Success(nuevaSesion, perfil, modoActual)
+                    },
+                    onFailure = { errorPerfil ->
+                        _uiState.value = LoginUiState.Error("Error al refrescar perfil: ${errorPerfil.message}")
+                    }
+                )
+            }
+        }
+    }
 }

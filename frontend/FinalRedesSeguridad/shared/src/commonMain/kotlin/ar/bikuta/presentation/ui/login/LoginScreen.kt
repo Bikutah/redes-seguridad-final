@@ -123,8 +123,13 @@ fun LoginScreen(
                     ProfileField("Username", perfil.username)
                     Spacer(modifier = Modifier.height(12.dp))
                     ProfileField("Email", perfil.email)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ProfileField("Rol", perfil.rol)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    // Mostrar de forma visible el rol para la demo M3
+                    AppBadge(
+                        texto = "ROL: ${perfil.rol.uppercase()}",
+                        esSeguro = perfil.rol.lowercase() != "admin" // Si es admin, lo marcamos diferente visualmente
+                    )
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -152,6 +157,15 @@ fun LoginScreen(
                 
                 Spacer(modifier = Modifier.weight(1f))
                 
+                AppButton(
+                    text = "Refrescar perfil",
+                    onClick = { viewModel.refrescarPerfil() },
+                    variant = AppButtonVariant.Filled,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+
                 AppButton(
                     text = "Cerrar sesión",
                     onClick = { viewModel.cambiarModo(modoActivo) }, // Resetea el estado forzando a cambiar modo o llamando a logout real
