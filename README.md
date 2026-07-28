@@ -218,6 +218,39 @@ perdés la protección de M5 aunque el token sea seguro.
 
 ---
 
+## 📱 Compilación de APKs (Flavors y Ofuscación R8)
+
+El proyecto Android incluye dos **Product Flavors** (`inseguro` y `seguro`) para generar binarios distintos, lo que permite demostrar las vulnerabilidades M7 (Protección de Binarios) y M8 (Configuración de Seguridad) en herramientas de análisis estático como **MobSF**.
+
+- **APK Inseguro:** 
+  - `usesCleartextTraffic="true"`
+  - `allowBackup="true"`
+  - Código sin ofuscar (legible al descompilar)
+- **APK Seguro:**
+  - `usesCleartextTraffic="false"`
+  - `allowBackup="false"`
+  - **Ofuscación R8 activada** (nombres de clases/métodos minimizados)
+
+Ambos APKs pueden coexistir en el mismo dispositivo gracias a que tienen sufijos de aplicación diferentes (`.inseguro` y `.seguro`).
+
+### 📦 Cómo generar los APKs fácilmente
+
+En la raíz del proyecto existe un script interactivo para compilar rápidamente el APK que necesites:
+
+```bash
+./generar-apks.sh
+```
+
+El menú te permitirá elegir:
+1. **Generar APK Inseguro (Debug):** Rápido, sin ofuscar.
+2. **Generar APK Seguro (Release):** Ejecuta R8 para ofuscar. 
+
+El APK compilado se moverá automáticamente a la carpeta `/apks` en la raíz del proyecto para que lo encuentres fácilmente.
+
+> 🔑 **Nota sobre firma de APK Seguro:** El build de release requiere un keystore. El código buscará un archivo `keystore.properties` en la raíz (excluido de Git). Si no lo encuentra, hará un "fallback" y firmará el APK de release con la debug key (`*-unsigned.apk`) temporalmente para que puedas probar la ofuscación de R8 sin bloquearte.
+
+---
+
 ## 🌐 Notas de red (para probar desde la app móvil)
 
 | Origen | Cómo se accede al backend local |

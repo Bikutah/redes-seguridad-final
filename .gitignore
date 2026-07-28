@@ -15,3 +15,11 @@ local.properties
 # IDEs
 .idea/
 .vscode/
+
+# Security & Secrets
+keystore.properties
+*.jks
+*.keystore
+
+# Salida del generador de APKs
+apks/
