@@ -106,9 +106,25 @@ class LoginViewModel(
                         _uiState.value = LoginUiState.Success(nuevaSesion, perfil, modoActual)
                     },
                     onFailure = { errorPerfil ->
-                        _uiState.value = LoginUiState.Error("Error al refrescar perfil: ${errorPerfil.message}")
+                        // Si falla (por ejemplo, el backend seguro rechaza la firma del token modificado)
+                        _uiState.value = LoginUiState.Error("Error al obtener perfil, volver a logear por favor.")
                     }
                 )
+            }
+        }
+    }
+
+    fun simularAtaque() {
+        val modoActual = _modoActivo.value
+        viewModelScope.launch {
+            // Generamos un token JWT falsificado con el payload {"sub": "victor"} (victor es el admin real)
+            val tokenAdminFalso = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ2aWN0b3IifQ.ETW86PbYz3TYBsHtM2zCM1eOKXXKCDlOQht09L54kbI"
+            
+            if (modoActual == ModoConexion.INSEGURO) {
+                insecureStorage.guardarToken(tokenAdminFalso)
+            } else {
+                // En modo seguro simulamos que el atacante logró sobrescribir el archivo cifrado.
+                secureStorage.guardarToken(tokenAdminFalso)
             }
         }
     }

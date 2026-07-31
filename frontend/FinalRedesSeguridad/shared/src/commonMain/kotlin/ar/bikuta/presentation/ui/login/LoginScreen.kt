@@ -158,6 +158,15 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.weight(1f))
                 
                 AppButton(
+                    text = "Simular Ataque (Inyectar Admin)",
+                    onClick = { viewModel.simularAtaque() },
+                    variant = AppButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+
+                AppButton(
                     text = "Refrescar perfil",
                     onClick = { viewModel.refrescarPerfil() },
                     variant = AppButtonVariant.Filled,
